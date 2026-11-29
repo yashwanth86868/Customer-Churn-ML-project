@@ -2,18 +2,13 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
-# Add project root to Python path
 sys.path.insert(
     0,
     str(Path(__file__).resolve().parents[1])
 )
 
 from app import preprocess_input, predict_churn
-
-
-# Test 1: Preprocessing output
 
 def test_preprocess_input():
 
@@ -42,19 +37,15 @@ def test_preprocess_input():
     result = preprocess_input(data)
 
     assert isinstance(result, pd.DataFrame)
-
     assert result.shape[0] == 1
-
     assert result["gender"].iloc[0] == 1
-
-
-# Test 2: Prediction output
+    assert result["Contract"].iloc[0] == 1
 
 def test_predict_churn():
 
-    data = pd.DataFrame([{
-        "feature": 10
-    }])
+    data = pd.DataFrame({
+        "feature": [10]
+    })
 
     class DummyModel:
 
@@ -66,20 +57,12 @@ def test_predict_churn():
         def predict_proba(self, X):
             return [[0.2, 0.8]]
 
-    import app
+    dummy_model = DummyModel()
 
-    original_model = app.model
+    prediction, probability = predict_churn(
+        dummy_model,
+        data
+    )
 
-    try:
-
-        app.model = DummyModel()
-
-        prediction, probability = predict_churn(data)
-
-        assert prediction == 1
-
-        assert probability == 80.0
-
-    finally:
-
-        app.model = original_model
+    assert prediction == 1
+    assert probability == 80.0

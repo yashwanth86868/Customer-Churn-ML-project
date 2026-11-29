@@ -606,92 +606,77 @@ with col2:
 # 8. PREPROCESSING FUNCTION
 # ==========================================
 
-def preprocess_input(data):
+
+
+def preprocess_input(data, model=None):
 
     df = pd.DataFrame([data])
 
     mappings = {
-
         "gender": {
             "Female": 0,
             "Male": 1
         },
-
         "InternetService": {
             "DSL": 0,
             "Fiber optic": 1,
             "No": 2
         },
-
         "Contract": {
             "Month-to-month": 0,
             "One year": 1,
             "Two year": 2
         },
-
         "PaymentMethod": {
             "Electronic check": 0,
             "Mailed check": 1,
             "Bank transfer (automatic)": 2,
             "Credit card (automatic)": 3
         }
-
     }
 
     for column, mapping in mappings.items():
-
         df[column] = df[column].map(mapping)
 
     if df.isnull().any().any():
+        raise ValueError("Missing values detected.")
 
-        raise ValueError(
-            "Missing values detected during preprocessing."
-        )
-
-    # Match training feature order when available.
-    if hasattr(model, "feature_names_in_"):
+    if model is not None and hasattr(model, "feature_names_in_"):
 
         expected_columns = list(model.feature_names_in_)
 
-        missing_columns = [
+        missing = [
             col for col in expected_columns
             if col not in df.columns
         ]
 
-        if missing_columns:
-
-            raise ValueError(
-                f"Missing model features: {missing_columns}"
-            )
+        if missing:
+            raise ValueError(f"Missing features: {missing}")
 
         df = df[expected_columns]
 
     return df
 
-
 # ==========================================
 # 9. PREDICTION FUNCTION
 # ==========================================
-
-def predict_churn(processed_data):
+def predict_churn(model, processed_data):
 
     prediction = model.predict(processed_data)[0]
 
-    churn_probability = None
+    probability = None
 
     if hasattr(model, "predict_proba"):
 
-        probabilities = model.predict_proba(
-            processed_data
-        )[0]
+        probabilities = model.predict_proba(processed_data)[0]
 
         classes = list(model.classes_)
 
         churn_index = classes.index(1)
 
-        churn_probability = probabilities[churn_index] * 100
+        probability = probabilities[churn_index] * 100
 
-    return prediction, churn_probability
+    return prediction, probability
 
 
 # ==========================================
@@ -730,12 +715,17 @@ if st.button(
     }
 
     try:
+        
+        
 
-        processed_data = preprocess_input(user_data)
+        processed_data = preprocess_input(user_data, model)
+        
+        
 
         prediction, probability = predict_churn(
-            processed_data
-        )
+    model,
+    processed_data
+)
 
         st.divider()
 
